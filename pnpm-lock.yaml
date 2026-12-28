@@ -41,7 +41,7 @@ importers:
         version: 17.7.0
       openapi-types:
         specifier: ^13.0.0
-        version: 13.0.0
+        version: 13.1.1
       oxfmt:
         specifier: ^0.82.0
         version: 0.82.0
@@ -1546,8 +1546,8 @@ packages:
   oniguruma-to-es@4.3.6:
     resolution: {integrity: sha512-csuQ9x3Yr0cEIs/Zgx/OEt9iBw9vqIunAPQkx19R/fiMq2oGVTgcMqO/V3Ybqefr1TBvosI6jU539ksaBULJyA==}
 
-  openapi-types@13.0.0:
-    resolution: {integrity: sha512-lJOgHQZvoJGdBkVnib9wsILSu4nwPBm+cjgCo0etUd5xIvIvS5ioNWWJl6NjKRnscRI2VIhU/FA3djCltHaRaQ==}
+  openapi-types@13.1.1:
+    resolution: {integrity: sha512-t5nEPDFpCBY0Sz0MwZ+D8W0u/cOuYJ/xuN9RnUv76yFyKHE3b+dA//UMqJcc2wy4g+AEwcTOpdke5CLs20GddA==}
 
   oxfmt@0.82.0:
     resolution: {integrity: sha512-eiQrzNIwQd5Ew2UT6MX1a5vIYYocIlXv2w0eNooVMWaD0+DoeR7l4SflissRIMx8mNjHBlPi+xDBf6nAKJxYQw==}
@@ -3080,7 +3080,7 @@ snapshots:
       regex: 6.1.0
       regex-recursion: 6.0.2
 
-  openapi-types@13.0.0: {}
+  openapi-types@13.1.1: {}
 
   oxfmt@0.82.0:
     dependencies:
