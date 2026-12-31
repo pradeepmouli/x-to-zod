@@ -1,3 +1,4 @@
+import { jsonLiteral } from './literal.js';
 import type { ZodEnum } from 'zod';
 import type { Serializable } from './types.js';
 import { ZodBuilder } from './BaseBuilder.js';
@@ -21,15 +22,12 @@ export class EnumBuilder extends ZodBuilder<ZodEnum, 'enum', []> {
 		if (this._values.length === 0) {
 			return 'z.never()';
 		} else if (this._values.length === 1) {
-			return `z.literal(${JSON.stringify(this._values[0])})`;
+			return jsonLiteral(this._values[0]);
 		} else if (this._values.every((x) => typeof x === 'string')) {
 			// All strings - use z.enum()
 			return `z.enum([${this._values.map((x) => JSON.stringify(x))}])`;
 		} else {
-			// Mixed types - use union of literals
-			const literals = this._values.map(
-				(val) => `z.literal(${JSON.stringify(val)})`,
-			);
+			const literals = this._values.map(jsonLiteral);
 			return `z.union([${literals.join(', ')}])`;
 		}
 	}

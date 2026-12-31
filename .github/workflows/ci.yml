@@ -49,6 +49,9 @@ jobs:
       - name: Test
         run: pnpm run test
 
+      - name: Test dependency workflow with mocked GitHub calls
+        run: node --test .github/workflows/auto-merge-deps.test.mjs
+
       - name: Test with coverage
         if: matrix.node-version == '24.x'
         run: pnpm run test -- --coverage

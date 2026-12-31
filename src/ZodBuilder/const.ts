@@ -1,3 +1,4 @@
+import { jsonLiteral } from './literal.js';
 import type { ZodTemplateLiteral } from 'zod';
 import type { Serializable } from './types.js';
 import { ZodBuilder } from './BaseBuilder.js';
@@ -19,6 +20,6 @@ export class ConstBuilder extends ZodBuilder<
 	}
 
 	protected override base(): string {
-		return `z.literal(${JSON.stringify(this._value)})`;
+		return jsonLiteral(this._value);
 	}
 }

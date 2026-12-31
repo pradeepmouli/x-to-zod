@@ -29,3 +29,5 @@ Thumbs.db
 docs/
 !apps/docs/
 
+/apps/docs/public/llms.txt
+/apps/docs/public/llms-full.txt
