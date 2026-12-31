@@ -1,3 +1,4 @@
+import { uniqueItems } from './uniqueItems.js';
 import type { Context } from '../../context.js';
 import type {
 	JSONSchemaAny as JSONSchema,
@@ -40,6 +41,13 @@ export class TupleParser extends AbstractParser<TupleSchema, 'tuple'> {
 			),
 		);
 
-		return this.refs.build.tuple(itemSchemas);
+		const builder = this.refs.build.tuple(itemSchemas);
+		if (tupleSchema.prefixItems && s.items === true) {
+			builder.rest(this.refs.build.any());
+		} else if (tupleSchema.prefixItems && s.items && !Array.isArray(s.items)) {
+			builder.rest(this.parseChild(s.items, 'items'));
+		}
+		if (s.uniqueItems === true) builder.refine(uniqueItems);
+		return builder;
 	}
 }

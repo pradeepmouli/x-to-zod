@@ -20,89 +20,35 @@ jobs:
       github.event.workflow_run.event == 'pull_request'
 
     steps:
-      - name: Get PR information
-        id: pr-info
+      - name: Check the dependency PR and enable auto-merge if eligible
         uses: actions/github-script@v9
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
-            const pulls = await github.rest.pulls.list({
-              owner: context.repo.owner,
-              repo: context.repo.repo,
+            const run = context.payload.workflow_run;
+            const branch = context.payload.workflow_run.head_branch;
+            const repository = context.payload.repository.id;
+            if (!repository || !branch || !run.head_sha || run.head_repository?.id !== repository) return;
+
+            const { data: pulls } = await github.rest.pulls.list({
+              ...context.repo,
               state: 'open',
-              head: `${context.repo.owner}:${github.event.workflow_run.head_branch}`
+              head: `${context.repo.owner}:${branch}`,
+              per_page: 2
             });
-            
-            if (pulls.data.length === 0) {
-              console.log('No open PR found for this branch');
-              return;
-            }
-            
-            const pr = pulls.data[0];
-            console.log(`Found PR #${pr.number}: ${pr.title}`);
-            
-            core.setOutput('pr_number', pr.number);
-            core.setOutput('pr_node_id', pr.node_id);
-            core.setOutput('pr_title', pr.title);
-            core.setOutput('pr_labels', JSON.stringify(pr.labels.map(l => l.name)));
-            core.setOutput('pr_user', pr.user.login);
+            if (pulls.length !== 1) return;
 
-      - name: Check if PR is eligible for auto-merge
-        id: check-eligible
-        if: steps.pr-info.outputs.pr_number
-        uses: actions/github-script@v9
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
-            const prUser = '${{ steps.pr-info.outputs.pr_user }}';
-            const prTitle = '${{ steps.pr-info.outputs.pr_title }}'.toLowerCase();
-            const prLabels = JSON.parse('${{ steps.pr-info.outputs.pr_labels }}');
-            
-            // Check if PR is from a trusted bot
-            const isTrustedBot = 
-              prUser === 'dependabot[bot]' ||
-              prUser === 'renovate[bot]' ||
-              prUser === 'github-actions[bot]';
-            
-            // Check if it's a dependency PR
-            const isDependencyPR = prLabels.includes('dependencies');
-            
-            // Determine if this is a minor/patch update
-            const isMinorOrPatch =
-              prLabels.includes('minor') ||
-              prLabels.includes('patch') ||
-              prTitle.includes('patch') ||
-              prTitle.includes('minor') ||
-              (!prTitle.includes('major') && !prLabels.includes('major'));
-            
-            // Check if it's a major update or security vulnerability
-            const isMajorUpdate = prLabels.includes('major') || prTitle.includes('major');
-            const isSecurityUpdate = prLabels.includes('security');
-            
-            const isEligible = 
-              isTrustedBot &&
-              isDependencyPR &&
-              isMinorOrPatch &&
-              !isMajorUpdate &&
-              !isSecurityUpdate;
-            
-            console.log(`Trusted bot: ${isTrustedBot}`);
-            console.log(`Dependency PR: ${isDependencyPR}`);
-            console.log(`Minor/patch: ${isMinorOrPatch}`);
-            console.log(`Major update: ${isMajorUpdate}`);
-            console.log(`Security update: ${isSecurityUpdate}`);
-            console.log(`Eligible for auto-merge: ${isEligible}`);
-            
-            core.setOutput('is_eligible', isEligible);
+            const [pr] = pulls;
+            if (pr.draft || pr.head.repo?.id !== repository || pr.head.ref !== branch ||
+                pr.head.sha !== run.head_sha || pr.base.repo?.id !== repository) return;
 
-      - name: Enable auto-merge
-        if: |
-          steps.pr-info.outputs.pr_number &&
-          steps.check-eligible.outputs.is_eligible == 'true'
-        uses: actions/github-script@v9
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          script: |
+            const bots = ['dependabot[bot]', 'renovate[bot]', 'github-actions[bot]'];
+            const labels = pr.labels.map(label => label.name.toLowerCase());
+            if (!bots.includes(pr.user.login) || !labels.includes('dependencies') ||
+                !labels.some(label => ['minor', 'patch'].includes(label)) ||
+                labels.some(label => /major|security/.test(label)) ||
+                /major|security/i.test(pr.title)) return;
+
             try {
               await github.graphql(`
                 mutation($pullRequestId: ID!) {
@@ -118,14 +64,14 @@ jobs:
                   }
                 }
               `, {
-                pullRequestId: '${{ steps.pr-info.outputs.pr_node_id }}'
+                pullRequestId: pr.node_id
               });
 
-              console.log('✅ Auto-merge enabled for PR #${{ steps.pr-info.outputs.pr_number }} after CI passed');
+              console.log(`Auto-merge enabled for PR #${pr.number} after CI passed`);
               
               // Add a comment to the PR
               await github.rest.issues.createComment({
-                issue_number: ${{ steps.pr-info.outputs.pr_number }},
+                issue_number: pr.number,
                 owner: context.repo.owner,
                 repo: context.repo.repo,
                 body: '✅ CI checks passed! Auto-merge has been enabled for this PR.'

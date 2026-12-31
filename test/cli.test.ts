@@ -4,15 +4,18 @@ import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 
-const tsxBin = './node_modules/.bin/tsx';
 const CLI_TIMEOUT_MS = 15000;
 
 function runCli(args: string[], options?: { input?: string }) {
-	const result = spawnSync(tsxBin, ['src/cli.ts', ...args], {
-		encoding: 'utf8',
-		timeout: CLI_TIMEOUT_MS,
-		...(options?.input !== undefined ? { input: options.input } : {}),
-	});
+	const result = spawnSync(
+		process.execPath,
+		['--import', 'tsx', 'src/cli.ts', ...args],
+		{
+			encoding: 'utf8',
+			timeout: CLI_TIMEOUT_MS,
+			...(options?.input !== undefined ? { input: options.input } : {}),
+		},
+	);
 
 	if (result.error) {
 		throw result.error;

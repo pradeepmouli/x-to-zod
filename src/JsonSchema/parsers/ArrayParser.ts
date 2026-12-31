@@ -1,3 +1,4 @@
+import { uniqueItems } from './uniqueItems.js';
 import type { Context } from '../../context.js';
 import type { SchemaNode, ArraySchema } from '../types/index.js';
 import type { ZodBuilder } from '../../ZodBuilder/BaseBuilder.js';
@@ -30,6 +31,8 @@ export class ArrayParser extends AbstractParser<ArraySchema> {
 				builder.max(s.maxItems, s.errorMessage?.maxItems);
 			}
 
+			if (s.uniqueItems === true)
+				builder.refine(uniqueItems, s.errorMessage?.uniqueItems);
 			return builder;
 		}
 
@@ -47,6 +50,8 @@ export class ArrayParser extends AbstractParser<ArraySchema> {
 			builder.max(s.maxItems, s.errorMessage?.maxItems);
 		}
 
+		if (s.uniqueItems === true)
+			builder.refine(uniqueItems, s.errorMessage?.uniqueItems);
 		return builder;
 	}
 }

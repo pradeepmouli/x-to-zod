@@ -3,7 +3,7 @@ import { SourceFileGenerator } from '../../src/SchemaProject/SourceFileGenerator
 import { ImportManager } from '../../src/SchemaProject/ImportManager.js';
 import type { ZodBuilder } from '../../src/ZodBuilder/BaseBuilder.js';
 import type { SchemaEntry } from '../../src/SchemaProject/types.js';
-import { mkdtempSync, rmSync } from 'fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'fs';
 import path from 'path';
 
 // Mock ZodBuilder - implements minimal interface needed for testing
@@ -307,9 +307,11 @@ describe('SourceFileGenerator', () => {
 		});
 
 		it('should throw when saving to an invalid path', async () => {
-			// Create generator with invalid path
+			// A regular file cannot be used as a parent directory, even when running as root.
+			const file = path.join(tempDir, 'file');
+			writeFileSync(file, '');
 			const badGenerator = new SourceFileGenerator(
-				'/nonexistent/path/that/does/not/exist',
+				path.join(file, 'child'),
 				false,
 			);
 

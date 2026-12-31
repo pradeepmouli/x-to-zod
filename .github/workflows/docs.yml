@@ -34,6 +34,11 @@ jobs:
       - name: Build docs
         run: pnpm --filter x-to-zod-docs build
       - uses: actions/configure-pages@v6
+      - name: Verify generated LLM documentation
+        working-directory: apps/docs/.vitepress/dist
+        run: |
+          test -s llms.txt
+          test -s llms-full.txt
       - uses: actions/upload-pages-artifact@v5
         with:
           path: apps/docs/.vitepress/dist
